@@ -11,7 +11,6 @@ addresses and reference images are in `docs/me7-memory-map.md`.
 - `tools/me7tools/`:
   - `me7probe` does the same layout discovery and needle matching without Ghidra.
   - `me7twin` finds a call in another bin after the immediate words change.
-  - `me7kwp` writes a KWP connect and session-gate catalog for an ECU corpus.
   - `me7labels` and `me7modules` build the label and module TSVs for the Ghidra
     scripts below.
   - `me7map` decodes maps from DAMOS or XDF definitions.
@@ -116,20 +115,15 @@ Environment:
 - `GHIDRA_INSTALL_DIR` if Ghidra is not under `/usr/local`, `/opt`, or `$HOME`.
 - `ME7_BINS` (or `ME7SUM_BINS`) if the images are not in `../ME7Sum/bins`.
 - `ME7_PROJECT` if the Ghidra project is not `../ghidra-projects/ME7`.
-- `ECU_CORPUS` for `me7kwp` when the corpus directory is not passed on the command line.
 
 `me7probe image.bin` prints the same layout and needle hits.
 
-`me7kwp` walks a corpus (`corpus.tsv` plus `images/`) and writes one TSV row
-per flash image: connect shape, init columns, kernel upload, and the session
-gates that the image actually shows. Session replies the image does not decide
-stay `unknown`. `example-corpus/` is a few images covering each family and
-connect shape. The first-wake bench row is the image `8D0907558M-D01`.
-Family `M5.92` does not select it. `ECU_CORPUS` is the full private corpus
-when the argument is omitted.
+`example-corpus/` is a few images covering each family and connect shape.
+The first-wake bench row is the image `8D0907558M-D01`. Family `M5.92` does
+not select it. Connect catalogs are `kwp-shape` in the ecu-shape repo:
 
 ```bash
-me7kwp example-corpus -o kwp-shape-catalog.tsv
+kwp-shape example-corpus -o kwp-shape-catalog.tsv
 ```
 
 ## Maps

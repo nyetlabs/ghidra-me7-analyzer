@@ -6,7 +6,7 @@ the part number. Definitions stay in the private corpus, so `def` is `-`.
 
 One external image per family, plus the connect shapes that are not a family.
 `07K906032AA-8837-018000.bin` is the on-chip image at CPU `0x18000`. It is not
-a `corpus.tsv` row. `me7kwp` reads it beside the external file.
+a `corpus.tsv` row. `kwp-shape` in the ecu-shape repo reads it beside the external file.
 
 | Image | Family | Why it is here |
 | --- | --- | --- |
@@ -22,5 +22,5 @@ a `corpus.tsv` row. `me7kwp` reads it beside the external file.
 | `8D0907558M-D01` | M5.92 | First-wake bench overlay for this image. The programming handler is not in this file. Family `M5.92` does not select it. |
 
 ```bash
-me7kwp example-corpus -o kwp-shape-catalog.tsv
+kwp-shape example-corpus -o kwp-shape-catalog.tsv
 ```

@@ -20,8 +20,8 @@ public class ME7DecompCut extends GhidraScript {
         String[] args = getScriptArgs();
         Address entry = addr(args[0]);
         Address end = addr(args[1]);
-        Function full = getFunctionAt(entry);
-        Address fullEnd = full == null ? null : full.getBody().getMaxAddress();
+        Function full = getFunctionContaining(entry);
+        Address fullStart = full == null ? null : full.getEntryPoint();
         if (full != null) {
             removeFunction(full);
         }
@@ -35,9 +35,9 @@ public class ME7DecompCut extends GhidraScript {
         println(res.decompileCompleted() ? res.getDecompiledFunction().getC() : "decompile failed: " + res.getErrorMessage());
         di.dispose();
         removeFunction(part);
-        if (fullEnd != null) {
-            disassemble(entry);
-            createFunction(entry, null);
+        if (fullStart != null) {
+            disassemble(fullStart);
+            createFunction(fullStart, null);
         }
     }
 }
