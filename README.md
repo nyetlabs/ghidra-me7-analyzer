@@ -18,7 +18,7 @@ addresses and reference images are in `docs/me7-memory-map.md`.
 
 ## Setup
 
-Needs JDK 21+, Python 3.11+, Ghidra 12.x, and
+Needs a JDK that matches the Ghidra install (21 for 12.1, 25 for 12.2), Python 3.11+, Ghidra 12.x, and
 [keyhana/c166-ghidra-module](https://github.com/keyhana/c166-ghidra-module)
 installed in Ghidra.
 

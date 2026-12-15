@@ -16,7 +16,14 @@ jobs:
     strategy:
       matrix:
         # Extension zips only install into the Ghidra version they were built against.
-        ghidra: [ '12.1.2', '12.1.4' ]
+        # 12.2 requires JDK 25; 12.1 stays on 21.
+        include:
+          - ghidra: '12.1.2'
+            java: '21'
+          - ghidra: '12.1.4'
+            java: '21'
+          - ghidra: '12.2'
+            java: '25'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -25,7 +32,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: ${{ matrix.java }}
       - uses: actions/cache@v6
         with:
           path: build/ghidra
