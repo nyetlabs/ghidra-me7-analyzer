@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -83,8 +84,9 @@ def test_headless_argv_picks_platform_launcher(tmp_path):
     (install / "support" / "analyzeHeadless").write_text("#!/bin/sh\n", encoding="utf-8")
     (install / "support" / "analyzeHeadless.bat").write_text("@echo off\n", encoding="utf-8")
     argv = headless_argv(install, ["proj", "ME7"])
-    if os.name == "nt":
-        assert argv[:3] == ["cmd", "/c", str(install / "support" / "analyzeHeadless.bat")]
+    if os.name == "nt" or sys.platform.startswith("cygwin"):
+        assert argv[:2] == ["cmd", "/c"]
+        assert argv[2].replace("\\", "/").endswith("support/analyzeHeadless.bat")
     else:
         assert argv[0] == str(install / "support" / "analyzeHeadless")
     assert argv[-2:] == ["proj", "ME7"]

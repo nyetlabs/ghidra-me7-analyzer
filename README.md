@@ -30,15 +30,17 @@ make
 
 `make` creates `tools/me7tools/.venv`, runs pytest, and writes
 `ghidra-extension/dist/ME7Ghidra-<version>-ghidra_<ghidra>.zip`. The venv's
-`bin` directory is not on `PATH`. Call the tools as
-`tools/me7tools/.venv/bin/me7probe`, or activate the venv.
+`bin` directory is not on `PATH`.
+
+Call the tools as `tools/me7tools/.venv/bin/me7probe`, or activate the venv.
 
 Install the zip with File > Install Extensions, and install the C166 module
-the same way. `make help` lists the targets. The Makefile defaults to Ghidra
-12.1.2. CI also builds 12.1.4 (JDK 21) and 12.2 (JDK 25):
+the same way.
+
+`make help` lists the targets.
 
 ```bash
-make GHIDRA_INSTALL_DIR=download GHIDRA_VERSION=12.1.4 extension
+make GHIDRA_INSTALL_DIR=download GHIDRA_VERSION=12.2 extension
 ```
 
 That downloads Ghidra into `build/ghidra/`. Signatures in the installed
@@ -128,6 +130,51 @@ The analyzer labels needle hits during auto-analysis.
     -scriptPath ghidra-extension/ghidra_scripts -preScript ME7SetupScript.java
 ```
 
+`me7ghidra init` runs that import for the default images into
+`../ghidra-projects/ME7/headless`, then applies `data/<part>/labels.tsv` and
+`modules.tsv` from that project. An argument that is an existing file is
+imported from that path; a bare name still comes from the bins directory.
+
+`me7ghidra run <image> <script> ...` runs one script read-only:
+
+- `me7ghidra run 06A906032NL ME7Decomp.java 0x8A3636` decompiles that address.
+- `me7ghidra run 8D0907551T ME7Calls.java 0x804902` lists every `CALLS` to those
+  targets: the function entry, the byte distance, and the moves in front of
+  the call. A target inside a `flash_mirror` block, below `0x8000`, is printed
+  as the flash copy at `0x800000` plus that word. `entry:0x82E47C` defines
+  that function first.
+- `ME7CallsIn.java 0x879C9A` lists the calls inside that function, creating it
+  when needed.
+- `ME7Func.java 0x879C9A` prints the function as address, bytes, and
+  instruction.
+- `ME7Bytes.java 0x807856 16` prints flash bytes when the address is not a
+  function.
+- `ME7Pat.java "5E BC ?? ??"` searches flash for that pattern.
+- `ME7Cmp.java /path/to/other.bin 0x807856 16` compares that window with the
+  same file offset in a second image and prints `??` where a byte differs.
+- `ME7Imm.java 0x1be4` lists instructions whose operand is that immediate.
+- `ME7FarRef.java 0x818000` lists `MOV Rn,#lo` / `MOV Rm,#hi` pairs that form
+  that address, with the function entry. `ME7Imm` only sees the low half.
+- `ME7Xref.java 0x807856` lists references to that address.
+
+`me7ghidra sync` exports the headless programs as GZFs to `headless/gzf/` for
+File > Import in the GUI. It never opens the live project.
+
+Environment:
+
+- `GHIDRA_INSTALL_DIR` if Ghidra is not under `/usr/local`, `/opt`, or `$HOME`.
+- `ME7_BINS` (or `ME7SUM_BINS`) if the images are not in `../ME7Sum/bins`.
+- `ME7_PROJECT` if the Ghidra project is not `../ghidra-projects/ME7`.
+  Opening that project with Ghidra 12.2 upgrades its databases in place,
+  and Ghidra 12.1 cannot open them afterward.
+
+`me7probe image.bin` prints the same layout and needle hits.
+
+`example-corpus/` is a few images covering each family and connect shape.
+The first-wake bench row is the image `8D0907558M-D01`. Family `M5.92` does
+not select it. Connect catalogs are `kwp-shape` in the ecu-shape repo.
+See [example-corpus/README.md](example-corpus/README.md).
+
 ```bash
 tools/me7tools/.venv/bin/me7ghidra init
 tools/me7tools/.venv/bin/me7ghidra run 06A906032NL ME7Decomp.java 0x8A3636
@@ -137,9 +184,6 @@ tools/me7tools/.venv/bin/me7ghidra sync
 `run` executes one script with `-readOnly` and `-noanalysis`. `sync` exports
 headless programs as GZFs under `headless/gzf/` for File > Import in the GUI.
 It does not open the live project.
-
-`example-corpus/` is a few public images, one per family. See
-[example-corpus/README.md](example-corpus/README.md).
 
 ## Where to read next
 

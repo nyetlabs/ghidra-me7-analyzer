@@ -63,11 +63,29 @@ def find_ghidra() -> Path:
     die("Ghidra not found. Set GHIDRA_INSTALL_DIR to the install root.")
 
 
+def _windows_java() -> bool:
+    # Cygwin's Python is posix. Ghidra's JDK is a Windows build and cannot
+    # open a /usr or /home classpath.
+    return os.name == "nt" or sys.platform.startswith("cygwin")
+
+
+def _win_path(path: Path) -> str:
+    if not sys.platform.startswith("cygwin"):
+        return str(path)
+    return subprocess.check_output(["cygpath", "-w", str(path)], text=True).strip()
+
+
+def _win_arg(arg: str) -> str:
+    if sys.platform.startswith("cygwin") and arg and Path(arg).exists():
+        return _win_path(Path(arg))
+    return arg
+
+
 def headless_argv(install: Path, args: list[str]) -> list[str]:
     bat = install / "support" / "analyzeHeadless.bat"
     shell = install / "support" / "analyzeHeadless"
-    if os.name == "nt" and bat.is_file():
-        return ["cmd", "/c", str(bat), *args]
+    if bat.is_file() and _windows_java():
+        return ["cmd", "/c", _win_path(bat), *[_win_arg(a) for a in args]]
     if shell.is_file():
         return [str(shell), *args]
     if bat.is_file():

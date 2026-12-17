@@ -11,11 +11,17 @@
 
 SHELL := /bin/bash
 
-GHIDRA_VERSION ?= 12.1.2
+GHIDRA_VERSION ?= 12.2
 GHIDRA_DL := build/ghidra/ghidra_$(GHIDRA_VERSION)_PUBLIC
 ifeq ($(GHIDRA_INSTALL_DIR),download)
 override GHIDRA_INSTALL_DIR := $(CURDIR)/$(GHIDRA_DL)
 EXTENSION_DEPS := $(GHIDRA_DL)/support/buildExtension.gradle
+endif
+# The Gradle JVM is the Windows JDK. A Cygwin path in -P is not a path it can open.
+ifeq ($(shell uname -o 2>/dev/null),Cygwin)
+ifneq ($(GHIDRA_INSTALL_DIR),)
+override GHIDRA_INSTALL_DIR := $(shell cygpath -m '$(GHIDRA_INSTALL_DIR)')
+endif
 endif
 
 # vX.Y.Z tag -> X.Y.Z; later commits add git describe's -N-gHASH, local edits -dirty.
