@@ -1,6 +1,7 @@
 // List MOV Rn,#lo / MOV Rm,#hi pairs that form each CPU address argument.
-// ME7Imm only matches one 16-bit immediate, so a split pointer is invisible there.
-// One line: the low MOV, the function entry, the function name, and both instructions.
+// Prints the low MOV, the function entry, the function name, and both instructions.
+// Does not modify the program. ME7Imm only matches one 16-bit immediate, so a
+// pointer split across two moves shows up here and not there.
 // @category ME7
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.listing.Function;

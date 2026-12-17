@@ -13,6 +13,7 @@ from collections import Counter
 from dataclasses import dataclass
 
 RETS = b"\xdb\x00"
+# re.S: "." must match 0x0A, or a DPP immediate of 0x0Axx is a miss.
 DPP_BLOCK = re.compile(rb"\xE6\x00(..)\xE6\x01(..)\xE6\x02(..)\xE6\x03(..)", re.S)
 
 
@@ -27,6 +28,12 @@ class SweepResult:
 
     @property
     def confident(self) -> bool:
+        """At least 10 matches, and at least twice the runner-up count.
+
+        A tie fails this test, so kernel_ram stays unmapped. On a tie this
+        Counter keeps the offset inserted first. ME7SetupScript keeps the
+        smaller offset. Only the log line can differ.
+        """
         return self.matched >= 10 and self.matched >= 2 * self.runner_up
 
 
@@ -37,16 +44,21 @@ class Seg0Result:
 
     @property
     def is_flash_mirror(self) -> bool:
+        """Fewer than 10 targets, or at least a quarter land after RET/RETS."""
         return self.targets < 10 or self.matched * 4 >= self.targets
 
 
 def check_seg0_mirror(data: bytes, size: int = 0x8000) -> Seg0Result:
-    """Check whether CALLS 0x00:xxxx targets land after RET/RETS in flash[0..size)."""
+    """Check whether CALLS 0x00:xxxx targets land after RET/RETS in flash[0..size).
+
+    Odd targets are dropped. C166 instructions are word-aligned.
+    ME7SetupScript.callTargets does the same.
+    """
     calls = re.compile(rb"\xDA\x00(..)", re.S)
     targets = {
         t
         for m in calls.finditer(data)
-        if m.start() % 2 == 0 and (t := struct.unpack("<H", m.group(1))[0]) < size
+        if m.start() % 2 == 0 and (t := struct.unpack("<H", m.group(1))[0]) < size and t % 2 == 0
     }
     matched = sum(
         1

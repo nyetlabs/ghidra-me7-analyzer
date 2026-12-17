@@ -1,4 +1,10 @@
-"""Needles from patterns/me7-core.yaml (field reference in its header)."""
+"""Needles from patterns/me7-core.yaml (field reference in its header).
+
+YAML wildcards are a whole byte, written ``??``, plus an optional ``mask_hex``.
+``me7twin`` uses a different spelling: ``X`` per nibble. ``re.S`` on the byte
+regexes is required: without it ``.`` does not match ``0x0A``, so a DPP
+immediate or a ``CALLS`` offset of ``0x0Axx`` is a miss.
+"""
 
 from __future__ import annotations
 
@@ -31,7 +37,11 @@ class Needle:
         return [m.start() for m in self.regex.finditer(data) if m.start() % 2 == 0]
 
     def label(self, data: bytes, hit: int) -> int:
-        """Label for a hit; with a back_up range, the closest entry to the hit in the range."""
+        """Label for a hit. A back_up range walks from the hit toward the far end.
+
+        The first label whose preceding bytes match entry_after wins. If none
+        match, this still returns hit - back_up. The caller checks entry_ok.
+        """
         if self.back_up_max is not None:
             for label in range(hit - self.back_up, hit - self.back_up_max - 1, -2):
                 if self.entry_ok(data, label):
@@ -60,6 +70,7 @@ def compile_needle(needle_hex: str, mask_hex: str | None = None) -> re.Pattern[b
     pat = b"".join(
         b"." if t == "??" else _byte_regex(int(t, 16), m) for t, m in zip(toks, masks)
     )
+    # re.S: "." must match 0x0A. See the module docstring.
     return re.compile(b"(?=" + pat + b")", re.S)
 
 
@@ -98,12 +109,17 @@ def _resolve_pattern_path(filename: str) -> Path | None:
 
 
 def load_needles(path: Path = PATTERNS) -> list[Needle]:
+    """Load one YAML file. The default is me7-core.yaml only.
+
+    test_needles uses this on purpose, so ME7.2 needles are not part of that
+    reference-image check. me7probe uses load_default_needles instead.
+    """
     doc = yaml.safe_load(path.read_text(encoding="utf-8"))
     return [_needle(f) for f in doc["functions"]]
 
 
 def load_default_needles() -> list[Needle]:
-    """Load all bundled pattern files (me7-core.yaml, me72.yaml, etc.)."""
+    """Load me7-core.yaml and me72.yaml. This is the set me7probe searches."""
     needles: list[Needle] = []
     for name in DEFAULT_PATTERN_FILES:
         path = _resolve_pattern_path(name)

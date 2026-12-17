@@ -1,5 +1,6 @@
 // Print a function as address, bytes, and the Ghidra instruction.
-// The entry is created when it is not a function yet. Pass one or more addresses.
+// The entry is disassembled and created when it is not a function yet.
+// Pass one or more addresses. me7ghidra run is -readOnly, so the create is discarded headless.
 // @category ME7
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
@@ -18,6 +19,7 @@ public class ME7Func extends GhidraScript {
             Function fn = getFunctionAt(entry);
             String made = "existing";
             if (fn == null) {
+                disassemble(entry);
                 fn = createFunction(entry, null);
                 made = fn == null ? "failed" : "created";
             }

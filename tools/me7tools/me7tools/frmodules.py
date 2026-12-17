@@ -21,22 +21,22 @@ def parse_fr(text: str) -> tuple[dict[str, list[str]], dict[str, str]]:
     """Parameter -> modules, variable (lower case) -> module."""
     params: dict[str, list[str]] = defaultdict(list)
     votes: dict[str, Counter] = defaultdict(Counter)
-    module, part = None, None
+    module, table = None, None
     for line in text.splitlines():
         m = SECTION.match(line)
         if m:
-            module, part = (m[2], None) if m[1] == "ABK" else (None, None)
+            module, table = (m[2], None) if m[1] == "ABK" else (None, None)
             continue
         if module is None:
             continue
         s = line.strip()
         if s.startswith("Parameter "):
-            part = "par"
+            table = "par"
         elif s.startswith("Variable "):
-            part = "var"
-        elif part == "var" and (m := VAR.match(line)):
+            table = "var"
+        elif table == "var" and (m := VAR.match(line)):
             votes[m[1].lower()][m[2]] += 1 if m[3] == "EIN" else 2
-        elif part == "par" and (m := PAR.match(line)) and module not in params[m[1]]:
+        elif table == "par" and (m := PAR.match(line)) and module not in params[m[1]]:
             params[m[1]].append(module)
     return dict(params), {v: c.most_common(1)[0][0] for v, c in votes.items()}
 

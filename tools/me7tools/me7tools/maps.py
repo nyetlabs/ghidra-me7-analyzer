@@ -119,6 +119,15 @@ def _step(conv: Conv) -> float:
 
 
 def decode_damos(d: Damos, name: str, img: bytes, base: int = 0x800000) -> Table:
+    """Decode one DAMOS map. Type numbers are the ASAP2 characteristic kinds:
+
+    1 scalar, 2 curve with its own axis, 3 map with its own axes, 4 fixed-length
+    curve with a linear axis, 5 fixed-length map with linear axes, 6 shared-axis
+    distribution (count, then values), 7 curve on a shared axis, 8 map on shared
+    axes, 12 text, 13 raw block of fkx by fky. An odd offset is padded by one
+    byte before a word. For type 3 the counts are words only when both axes are
+    words. See docs/maps.md.
+    """
     m = d.maps[name]
     conv = d.conv(m.conv)
     off = m.addr - base
@@ -270,7 +279,7 @@ def _decimals(step: float) -> int:
     return min(max(math.ceil(-math.log10(step)), 0), 3) if 0 < step < math.inf else 2
 
 
-def format_table(t: Table, raw_diff: bool = False) -> str:
+def format_table(t: Table) -> str:
     if t.text is not None:
         return f"{t.name} @0x{t.addr:X}: {t.text!r}"
     d = _decimals(t.step)
@@ -338,8 +347,16 @@ def _axis_vals(a: Axis | None) -> list[float] | None:
     return a.values if a is not None and len(a.values) > 1 else None
 
 
+# 5.12 bar boost sensor ("5120") XDFs double pressures and halve per-pressure gains.
+SCALES = (2.0, 0.5)
+
+
 def check_table(x: Table, d: Table) -> list[str]:
-    """Differences between an XDF table and the DAMOS decode of the same map."""
+    """Differences between an XDF table and the DAMOS decode of the same map.
+
+    Shape fixes, in order: a swapped rectangle is transposed, a one-column
+    table is treated as a row, then the cells are compared.
+    """
     out = []
     if x.addr != d.addr:
         out.append(f"address XDF 0x{x.addr:X} DAMOS 0x{d.addr:X}")
@@ -377,9 +394,6 @@ def check_table(x: Table, d: Table) -> list[str]:
     return out
 
 
-SCALES = (2.0, 0.5)  # 5.12 bar boost sensor ("5120") XDFs double pressures and halve per-pressure gains
-
-
 def _ratio(xs: list[list[float]], ys: list[list[float]], step: float) -> float | None:
     """A SCALES factor k with xdf == k * damos in every cell, or None."""
     for k in SCALES:
@@ -400,6 +414,8 @@ def check_xdf(d: Damos, els: list[ET.Element], img: bytes, base: int = 0x800000)
             out.append(f"{title}: XDF decode failed: {e}")
             continue
         norm = re.sub("_+", "_", name)
+        # First non-empty list wins: exact name, collapsed underscores, name_*,
+        # then a trailing _digits_A stripped.
         cands = [d.maps[name]] if name in d.maps else \
             [m for n, m in d.maps.items() if re.sub("_+", "_", n) == norm] or \
             [m for n, m in d.maps.items() if n.startswith(name + "_")] or \

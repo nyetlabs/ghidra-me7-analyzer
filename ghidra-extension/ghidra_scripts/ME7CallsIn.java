@@ -1,7 +1,8 @@
-// List CALLS inside a function. The entry is created when it is not a function yet.
+// List CALLS inside a function. The entry is disassembled and created when it is not a function yet.
 // Args: one or more entry addresses.
 // One line: entry, byte distance, target, and the four instructions before the call.
-// A segment-0 target in the first 64K is printed as the flash copy at 0x800000.
+// A target inside the flash_mirror block (below 0x8000) is printed as the flash copy at 0x800000.
+// me7ghidra run is -readOnly, so the create is discarded headless.
 // @category ME7
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
@@ -22,6 +23,7 @@ public class ME7CallsIn extends GhidraScript {
             Function fn = getFunctionAt(entry);
             String made = "existing";
             if (fn == null) {
+                disassemble(entry);
                 fn = createFunction(entry, null);
                 made = fn == null ? "failed" : "created";
             }
@@ -55,7 +57,7 @@ public class ME7CallsIn extends GhidraScript {
                 }
                 long at = ins.getAddress().getOffset();
                 long shown = target.getOffset();
-                if (shown < 0x10000) {
+                if (shown < 0x8000 && currentProgram.getMemory().getBlock("flash_mirror") != null) {
                     shown = 0x800000L + shown;
                 }
                 StringBuilder before = new StringBuilder();

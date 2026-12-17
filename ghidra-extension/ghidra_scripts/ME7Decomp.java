@@ -13,7 +13,7 @@ public class ME7Decomp extends GhidraScript {
         DecompInterface di = new DecompInterface();
         di.openProgram(currentProgram);
         for (String a : getScriptArgs()) {
-            Address addr = toAddr(Long.decode(a.startsWith("0x") ? a : "0x" + a));
+            Address addr = toAddr(Long.decode(a.startsWith("0x") || a.startsWith("0X") ? a : "0x" + a));
             Function f = getFunctionContaining(addr);
             if (f == null) {
                 disassemble(addr);

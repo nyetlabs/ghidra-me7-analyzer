@@ -1,9 +1,10 @@
 // Follow a map immediate to the call that consumes it.
 // Args: one or more 16-bit immediates.
 // One line: immediate, instruction address, function entry, call distance from
-// that entry, call target, the move, and the call. A segment-0 target is also
-// printed as the flash copy at 0x800000. The first 12 bytes of each new target
-// follow on a line of their own.
+// that entry, call target, the move, and the call. A target inside the
+// flash_mirror block (below 0x8000) is printed as the flash copy at 0x800000.
+// The first 12 bytes of each new target follow on a line of their own.
+// The immediate is the instruction's scalar operand, not the listing text.
 // @category ME7
 import java.util.HashSet;
 import java.util.Set;
@@ -13,6 +14,7 @@ import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Instruction;
 import ghidra.program.model.listing.InstructionIterator;
+import ghidra.program.model.scalar.Scalar;
 import ghidra.program.model.symbol.RefType;
 import ghidra.program.model.symbol.Reference;
 
@@ -48,7 +50,7 @@ public class ME7MapUse extends GhidraScript {
             Address target = callTarget(call);
             long shown = target == null ? 0 : target.getOffset();
             long flash = shown;
-            if (shown < 0x10000) {
+            if (shown < 0x8000 && currentProgram.getMemory().getBlock("flash_mirror") != null) {
                 flash = 0x800000L + shown;
             }
             long dist = call.getAddress().getOffset() - entry;
@@ -62,36 +64,17 @@ public class ME7MapUse extends GhidraScript {
     }
 
     private Integer immediate(Instruction ins, Set<Integer> want) {
-        String text = ins.toString().toLowerCase();
-        if (!text.startsWith("mov ")) {
+        if (!ins.getMnemonicString().equalsIgnoreCase("mov")) {
             return null;
         }
-        int bracket = text.indexOf('[');
-        String scan = bracket < 0 ? text : text.substring(0, bracket);
-        for (String mark : new String[] {"#", ","}) {
-            int at = scan.indexOf(mark);
-            if (at < 0) {
+        for (int op = 0; op < ins.getNumOperands(); op++) {
+            if (ins.getDefaultOperandRepresentation(op).indexOf('[') >= 0) {
                 continue;
             }
-            int start = at + 1;
-            while (start < scan.length() && scan.charAt(start) == ' ') {
-                start++;
-            }
-            int end = start;
-            while (end < scan.length() && (Character.isDigit(scan.charAt(end)) || scan.charAt(end) == 'x'
-                    || (scan.charAt(end) >= 'a' && scan.charAt(end) <= 'f'))) {
-                end++;
-            }
-            if (end == start) {
-                continue;
-            }
-            try {
-                int imm = (int) (Long.decode(scan.substring(start, end)) & 0xFFFF);
-                if (want.contains(imm)) {
-                    return imm;
+            for (Object obj : ins.getOpObjects(op)) {
+                if (obj instanceof Scalar && want.contains((int) (((Scalar) obj).getUnsignedValue() & 0xFFFF))) {
+                    return (int) (((Scalar) obj).getUnsignedValue() & 0xFFFF);
                 }
-            } catch (NumberFormatException e) {
-                continue;
             }
         }
         return null;

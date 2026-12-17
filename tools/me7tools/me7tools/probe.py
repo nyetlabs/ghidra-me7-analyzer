@@ -1,3 +1,9 @@
+"""Print DPP, the segment-0 mirror check, the kernel copy offset, and needle hits.
+
+Needles come from load_default_needles (me7-core.yaml and me72.yaml). Pass
+--patterns to search one file via load_needles instead.
+"""
+
 from __future__ import annotations
 
 import argparse

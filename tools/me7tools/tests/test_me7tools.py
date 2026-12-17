@@ -35,7 +35,7 @@ def load_image(image: str) -> bytes:
     bins = Path(os.environ.get("ME7SUM_BINS", Path(__file__).resolve().parents[4] / "ME7Sum" / "bins"))
     path = bins / image
     if not path.is_file():
-        pytest.skip("set ME7SUM_BINS to a nyetwurk/ME7Sum bins/ checkout")
+        pytest.skip("set ME7SUM_BINS to a nyetlabs/ME7Sum bins/ checkout")
     data = path.read_bytes()
     if hashlib.md5(data).hexdigest() != REFERENCE_IMAGES[image][0]:
         pytest.skip(f"{image} MD5 differs from docs/me7-memory-map.md")
@@ -194,6 +194,7 @@ dpp: DPP0=0x0204 DPP1=0x0205 DPP2=0x00E0 DPP3=0x0003 (file+0xDC08)
   hit   DWKR_dwkr @ file+0x647F4
   hit   map_interp_table8 @ file+0x78AC
   hit   map_interp_table8 @ file+0x7976
+  hit   k_27_SecurityAccess @ file+0xAF5C delta +0
   miss  map_interp_table8_b
   noent LDRPID_ldiopu @ 0x6951C: not after RETS/padding
 """
@@ -202,7 +203,8 @@ dpp: DPP0=0x0204 DPP1=0x0205 DPP2=0x00E0 DPP3=0x0003 (file+0xDC08)
 def test_probe_labels():
     got = labels.probe_labels(PROBE, "t.probe")
     assert [(lb.addr, lb.name, lb.size) for lb in got] == [
-        (0x8647F4, "DWKR_dwkr", 0), (0x8078AC, "map_interp_table8_8078AC", 0), (0x807976, "map_interp_table8_807976", 0)]
+        (0x8647F4, "DWKR_dwkr", 0), (0x8078AC, "map_interp_table8_8078AC", 0),
+        (0x807976, "map_interp_table8_807976", 0), (0x80AF5C, "k_27_SecurityAccess", 0)]
     assert got[0].comment == "me7info needle (t.probe)"
 
 
@@ -221,7 +223,8 @@ def test_labels_keeps_existing(tmp_path):
     labels.main(["--probe", str(tmp_path / "p.txt"), "--labels", str(tmp_path / "labels.tsv"), "-o", str(tmp_path)])
     assert (tmp_path / "labels.tsv").read_text() == old + (
         "0x8078AC\tmap_interp_table8_8078AC\t0\tme7info needle (p.txt)\n"
-        "0x807976\tmap_interp_table8_807976\t0\tme7info needle (p.txt)\n")
+        "0x807976\tmap_interp_table8_807976\t0\tme7info needle (p.txt)\n"
+        "0x80AF5C\tk_27_SecurityAccess\t0\tme7info needle (p.txt)\n")
 
 
 def test_fr_modules():
@@ -367,6 +370,7 @@ def test_check_seg0_mirror_synthetic():
         target = 0x100 + idx * 0x20
         data[target - 2 : target] = b"\xdb\x00"
         data[0x8000 + idx * 4 : 0x8000 + idx * 4 + 4] = struct.pack("<BBH", 0xDA, 0x00, target)
+    data[0x8100:0x8104] = struct.pack("<BBH", 0xDA, 0x00, 0x101)
     mirror = check_seg0_mirror(bytes(data))
     assert mirror.targets == 12 and mirror.matched == 12 and mirror.is_flash_mirror
 

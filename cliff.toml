@@ -1,5 +1,5 @@
 # git-cliff configuration (https://git-cliff.org/docs/configuration), after ME7Sum and
-# NefMotoOpenSource. Release process and commit prefixes: README "Releases".
+# NefMotoOpenSource. Release process and commit prefixes: docs/releasing.md.
 
 [changelog]
 # group_by(group) gives the sections, group_by(message) dedups. #N links are built in the

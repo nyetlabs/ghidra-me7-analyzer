@@ -52,6 +52,8 @@ public class ME7NameFunctionsScript extends GhidraScript {
 	private SymbolTable st;
 	private MemoryBlock flash;
 	private boolean dry;
+	// Set by fromData: the module with the most votes. A RAM write weighs 2, a map
+	// read weighs 1. Flags lose 1 << 20 in rank(). Ties follow the module name.
 	private String lastMod;
 
 	@Override

@@ -21,22 +21,32 @@ from me7tools.maps import parse_damos, parse_xdf, xdf_name, xdf_z
 
 @dataclass
 class Label:
-    addr: int
+    addr: int  # CPU address (0x800000 + file offset, or a RAM address)
     name: str
     size: int
     comment: str
-    bit: bool = False
+    bit: bool = False  # sort key only; not a TSV column. Bit flags sort after a byte or word.
 
 
+# UMP groups: 1 name, 2 description (may contain commas and a newline), 3 address,
+# 4 conversion name, 5 mask. re.S lets the description span a line.
 UMP = re.compile(
     r"^/UMP, \{\}, ([^,]+), \{(.*?)\}, \$([0-9A-F]+), \d+, \d+, ([^,]+), \d+, \$([0-9A-F]+)", re.M | re.S)
+# ECU groups: 1 name, 2 address, 3 size, 4 mask, 5 comment.
 ECU = re.compile(
     r";?\s*(\w+)\s*,\s*\{[^}]*\}\s*,\s*0x([0-9A-Fa-f]+)\s*,\s*(\d)\s*,\s*0x([0-9A-Fa-f]+)\s*,.*\{([^}]*)\}\s*$")
-PROBE_HIT = re.compile(r"^\s*hit\s+(\S+) @ file\+0x([0-9A-Fa-f]+)\s*$", re.M)
+# me7probe appends " delta +N". The suffix is optional so both that output and
+# a me7info probe line (address only) match. Group 2 is the file offset.
+PROBE_HIT = re.compile(
+    r"^\s*hit\s+(\S+) @ file\+0x([0-9A-Fa-f]+)(?:\s+delta\s+[+-]?\d+)?\s*$", re.M)
 
 
 def parse_dam(text: str) -> tuple[list[dict], list[dict]]:
-    """Maps (labeled at their first /SPZ address) and RAM measurements from DAMOS text."""
+    """Maps and RAM measurements from DAMOS text.
+
+    addr in the map dict is DamMap.ref, the first /SPZ address (CPU address),
+    not the data address me7map decodes. Table.addr in maps.py is a file offset.
+    """
     d = parse_damos(text)
     maps = [dict(name=m.name, type=str(m.type), addr=m.ref, bytes=abs(m.width), fixed_len=str(m.fkx),
                  conv=d.conv(m.conv).name, unit=d.conv(m.conv).unit, desc=m.desc) for m in d.maps.values()]

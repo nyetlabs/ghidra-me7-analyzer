@@ -72,9 +72,8 @@ functions:
     function: true
     entry_after: ["DB 00", "FF FF"]
 
-  # Session 0x85 calls this through a RAM pointer. It returns 1 when the
-  # engine-speed byte is 0, and 0 otherwise. The handler then sends 0x22.
-  # The byte address is the wildcard. NL file offset of the function is the ref.
+  # Session 0x85 calls this through a RAM pointer. The wildcard is the
+  # engine-speed byte. Behavior and the NL address are in docs/me7-memory-map.md.
   - name: kwp85_speed_byte
     needle_hex: "F3 F8 ?? ?? 3D 02 E0 14 DB 00 E0 04 DB 00"
     back_up: 0
@@ -100,7 +99,7 @@ functions:
     ref_offset: 0xC56E
     unique: true
 
-  # Application: bit 7 of page 30 byte 8 -> P0602 / P1681 fault path. Not present in CH.
+  # Application test of bit 7 of page 30 byte 8. back_up is negative, so the label is 8 bytes after the hit.
   - name: app_flash_fault_test
     needle_hex: "DB 00 28 02 84 00 ?? ?? C2 F4 ?? ?? 66 F4 80 00 2D"
     back_up: -8

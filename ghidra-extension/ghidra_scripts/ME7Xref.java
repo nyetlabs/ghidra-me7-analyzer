@@ -10,7 +10,7 @@ public class ME7Xref extends GhidraScript {
     @Override
     public void run() throws Exception {
         for (String a : getScriptArgs()) {
-            long v = Long.decode(a.startsWith("0x") ? a : "0x" + a);
+            long v = Long.decode(a.startsWith("0x") || a.startsWith("0X") ? a : "0x" + a);
             for (long o = 0; o < 2; o++) {
                 Address addr = toAddr(v + o);
                 println("==== refs to " + addr);

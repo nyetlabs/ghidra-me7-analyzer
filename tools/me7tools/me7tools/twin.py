@@ -1,4 +1,9 @@
-"""Find a moved copy of a call by masking its immediates."""
+"""Find a moved copy of a call by masking its immediates.
+
+Wildcards here are ``X`` per nibble (``XX`` is one byte). YAML needles in
+patterns.py use a whole-byte ``??`` plus an optional mask_hex. The two
+spellings are not interchangeable.
+"""
 
 from __future__ import annotations
 
@@ -7,7 +12,12 @@ from pathlib import Path
 
 
 def word_op(b0: int, b1: int) -> bool:
-    """The word after E6 Fx, F2 Fx, C2 Fx, F3 F8, F7 F8, F6 F4, and 42 F4."""
+    """True when these two bytes are an opcode whose following word is an immediate.
+
+    The opcodes are E6 Fx, F2 Fx, C2 Fx, F3 F8, F7 F8, F6 F4, and 42 F4.
+    mask_immediates clears that following word in the mask. The pattern bytes
+    still hold the donor immediate.
+    """
     if b0 in (0xE6, 0xF2, 0xC2) and b1 & 0xF0 == 0xF0:
         return True
     return (b0, b1) in {(0xF3, 0xF8), (0xF7, 0xF8), (0xF6, 0xF4), (0x42, 0xF4)}

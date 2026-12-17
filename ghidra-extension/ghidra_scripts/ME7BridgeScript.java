@@ -1,6 +1,7 @@
-//Read-only localhost HTTP bridge to the open program, for an agent working beside the GUI.
-//Writes port and token to me7-bridge.json in the project directory. Run again to restart.
-//Headless: serves currentProgram until GET /stop.
+//Read-only HTTP server on 127.0.0.1 for the open program.
+//Prints a listing, bytes, decompile, xrefs, and symbols. It does not modify the program.
+//Writes port and token to me7-bridge.json in the Ghidra project directory. Run again to restart.
+//Headless: serves currentProgram until GET /stop. Send the token in the X-Token header.
 //@category ME7
 //@menupath Tools.ME7.Start Agent Bridge
 

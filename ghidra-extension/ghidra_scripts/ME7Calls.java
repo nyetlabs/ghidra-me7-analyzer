@@ -1,5 +1,8 @@
 // List CALLS whose target is one of the address arguments.
 // One line per call: function entry, byte distance, call address, target, the instructions in front of the call.
+// entry:ADDR disassembles that address and creates a function before the search.
+// A target inside the flash_mirror block (below 0x8000) is printed as the flash copy at 0x800000.
+// me7ghidra run is -readOnly, so those creates are discarded headless.
 // @category ME7
 import java.util.HashSet;
 import java.util.Set;
@@ -27,6 +30,7 @@ public class ME7Calls extends GhidraScript {
             Address addr = toAddr(e);
             Function existing = getFunctionAt(addr);
             if (existing == null) {
+                disassemble(addr);
                 createFunction(addr, null);
             }
         }
@@ -96,7 +100,7 @@ public class ME7Calls extends GhidraScript {
                 before.append(w);
             }
             long shown = target.getOffset();
-            if (shown < 0x10000 && want.contains(0x800000L + shown)) {
+            if (mirrorCopy(shown) && want.contains(0x800000L + shown)) {
                 shown = 0x800000L + shown;
             }
             println(String.format("%X %X +%X %X | %s", entry, at, at - entry, shown, before));
@@ -105,11 +109,15 @@ public class ME7Calls extends GhidraScript {
         println("calls " + n);
     }
 
-    // A CALLS with segment 0 lands in the 32 KB mirror. The same word is the flash copy at 0x800000.
-    private static boolean wanted(Set<Long> want, long target) {
+    // flash_mirror is the 32 KB copy at 0x0. Targets at 0x8000 and above are internal RAM or SFRs.
+    private boolean mirrorCopy(long target) {
+        return target < 0x8000 && currentProgram.getMemory().getBlock("flash_mirror") != null;
+    }
+
+    private boolean wanted(Set<Long> want, long target) {
         if (want.contains(target)) {
             return true;
         }
-        return target < 0x10000 && want.contains(0x800000L + target);
+        return mirrorCopy(target) && want.contains(0x800000L + target);
     }
 }

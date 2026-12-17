@@ -1,4 +1,4 @@
-# Test and package on every push and PR. The work is in the Makefile; see README "Releases".
+# Test and package on every push and PR. The work is in the Makefile; see docs/releasing.md.
 name: Build
 
 on:

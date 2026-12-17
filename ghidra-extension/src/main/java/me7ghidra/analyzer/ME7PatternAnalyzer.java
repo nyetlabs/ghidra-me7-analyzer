@@ -28,8 +28,13 @@ import ghidra.util.exception.CancelledException;
 import ghidra.util.task.TaskMonitor;
 
 /**
- * Labels hits of the needles in me7-core.yaml (bundled from patterns/; field reference in its
- * header). Requires the keyhana C166 language.
+ * Labels hits of the needles in me7-core.yaml and me72.yaml (bundled from patterns/).
+ * The field list is the header of me7-core.yaml. me7tools/patterns.py is the other
+ * implementation and must stay in step: word alignment, masks, back_up direction,
+ * entry_after, and skipping a unique needle that hits more than once.
+ * This parser reads every "- name:" block. Values are a single line. A trailing
+ * "#" comment is stripped. unique and function must be the word true or false.
+ * Requires the keyhana C166 language.
  */
 public class ME7PatternAnalyzer extends AbstractAnalyzer {
 
@@ -209,8 +214,8 @@ public class ME7PatternAnalyzer extends AbstractAnalyzer {
 			}
 			v = field(body, "ref_offset");
 			n.refOffset = v == null ? null : Long.decode(v);
-			n.unique = "true".equals(field(body, "unique"));
-			n.function = "true".equals(field(body, "function"));
+			n.unique = boolField(body, "unique", n.name);
+			n.function = boolField(body, "function", n.name);
 			v = field(body, "entry_after");
 			if (v != null) {
 				Matcher q = Pattern.compile("\"([^\"]+)\"").matcher(v);
@@ -223,10 +228,33 @@ public class ME7PatternAnalyzer extends AbstractAnalyzer {
 		return out;
 	}
 
-	/** Raw value of "key: value" in body, or null. */
+	/** Value of "key: value" in body, or null. A trailing "#" comment is removed. */
 	private static String field(String body, String key) {
 		Matcher f = Pattern.compile("\\n\\s*" + key + ":\\s*(.*)").matcher(body);
-		return f.find() ? f.group(1).trim() : null;
+		if (!f.find()) {
+			return null;
+		}
+		String value = f.group(1).trim();
+		int hash = value.indexOf('#');
+		if (hash >= 0) {
+			value = value.substring(0, hash).trim();
+		}
+		return value.isEmpty() ? null : value;
+	}
+
+	/** true or false. A missing key is false. Anything else fails this needle. */
+	private static boolean boolField(String body, String key, String name) {
+		String value = field(body, key);
+		if (value == null) {
+			return false;
+		}
+		if (value.equals("true")) {
+			return true;
+		}
+		if (value.equals("false")) {
+			return false;
+		}
+		throw new IllegalArgumentException(name + ": " + key + " must be true or false");
 	}
 
 	private static byte[] hex(String s) {

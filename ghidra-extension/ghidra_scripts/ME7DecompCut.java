@@ -1,6 +1,8 @@
-// Decompile a function, stopping before an address the decompiler cannot represent.
-// Arguments: entry end. The body is entry through end, inclusive. The full
-// function is restored afterwards, so the saved program is unchanged.
+// Decompile a slice of a function: arguments are entry and end, inclusive.
+// Removes the function that contains entry, decompiles a temporary body over
+// that range, then creates a function again at the old entry. The previous
+// name, plate comment, and body extent are not restored. me7ghidra run is
+// -readOnly, so a headless run discards these writes.
 // @category ME7
 import ghidra.app.decompiler.DecompInterface;
 import ghidra.app.decompiler.DecompileResults;
@@ -18,26 +20,37 @@ public class ME7DecompCut extends GhidraScript {
     @Override
     public void run() throws Exception {
         String[] args = getScriptArgs();
+        if (args.length < 2) {
+            println("usage: ME7DecompCut.java <entry> <end>");
+            return;
+        }
         Address entry = addr(args[0]);
         Address end = addr(args[1]);
         Function full = getFunctionContaining(entry);
         Address fullStart = full == null ? null : full.getEntryPoint();
-        if (full != null) {
-            removeFunction(full);
-        }
-        AddressSet body = new AddressSet(entry, end);
-        Function part = currentProgram.getFunctionManager().createFunction(
-            "FUN_" + entry, entry, body, SourceType.USER_DEFINED);
+        Function part = null;
         DecompInterface di = new DecompInterface();
-        di.openProgram(currentProgram);
-        println("==================== " + entry + "-" + end + " body " + part.getBody().getMinAddress() + "-" + part.getBody().getMaxAddress());
-        DecompileResults res = di.decompileFunction(part, 120, monitor);
-        println(res.decompileCompleted() ? res.getDecompiledFunction().getC() : "decompile failed: " + res.getErrorMessage());
-        di.dispose();
-        removeFunction(part);
-        if (fullStart != null) {
-            disassemble(fullStart);
-            createFunction(fullStart, null);
+        try {
+            if (full != null) {
+                removeFunction(full);
+            }
+            AddressSet body = new AddressSet(entry, end);
+            part = currentProgram.getFunctionManager().createFunction(
+                "FUN_" + entry, entry, body, SourceType.USER_DEFINED);
+            di.openProgram(currentProgram);
+            println("==================== " + entry + "-" + end + " body " + part.getBody().getMinAddress() + "-" + part.getBody().getMaxAddress());
+            DecompileResults res = di.decompileFunction(part, 120, monitor);
+            println(res.decompileCompleted() ? res.getDecompiledFunction().getC() : "decompile failed: " + res.getErrorMessage());
+        }
+        finally {
+            di.dispose();
+            if (part != null) {
+                removeFunction(part);
+            }
+            if (fullStart != null) {
+                disassemble(fullStart);
+                createFunction(fullStart, null);
+            }
         }
     }
 }

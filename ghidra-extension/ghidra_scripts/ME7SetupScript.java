@@ -93,6 +93,8 @@ public class ME7SetupScript extends GhidraScript {
 
 		int[] dpp = findDpp(img);
 		if (dpp == null) {
+			// layout.py reports the miss and stops. These four values are what every
+			// ME7Sum image uses, so this fallback only applies when no block exists.
 			dpp = DEFAULT_DPP;
 			println("dpp: no full DPP0-3 init block; using ME7 defaults");
 		}
@@ -108,6 +110,8 @@ public class ME7SetupScript extends GhidraScript {
 		}
 		else {
 			long k = sweep[0];
+			// Confident: at least 10 matches, and at least twice the runner-up.
+			// layout.py uses the same rule. A tie fails it, so kernel_ram stays unmapped.
 			boolean confident = sweep[1] >= 10 && sweep[1] >= 2 * sweep[3];
 			println(String.format(
 				"kernel_ram: 0x%02Xxxxx = file xxxx+0x%X (%d/%d CALLS targets after RETS, runner-up %d)%s",
@@ -230,6 +234,7 @@ public class ME7SetupScript extends GhidraScript {
 		for (int i = 0; i + 4 <= d.length; i += 2) {
 			if ((d[i] & 0xFF) == 0xDA && (d[i + 1] & 0xFF) == seg) {
 				int t = u16(d, i + 2);
+				// Odd targets are not instructions. layout.py check_seg0_mirror drops them too.
 				if (t < size && (t & 1) == 0) {
 					targets.add(t);
 				}
@@ -238,6 +243,7 @@ public class ME7SetupScript extends GhidraScript {
 		return new ArrayList<>(targets);
 	}
 
+	/** Fewer than 10 targets, or at least a quarter land after RET/RETS. Same rule as layout.py. */
 	private static boolean isFlashMirror(byte[] d, List<Integer> seg0Targets) {
 		if (seg0Targets.size() < 10) {
 			return true;
@@ -300,6 +306,8 @@ public class ME7SetupScript extends GhidraScript {
 		int bestK = -1;
 		int best = 0;
 		int second = 0;
+		// On a count tie, keep the smaller file offset. layout.py keeps the offset
+		// inserted first. A tie fails the confidence rule, so the mapped block matches.
 		for (Map.Entry<Integer, Integer> e : counts.entrySet()) {
 			int n = e.getValue();
 			if (n > best || (n == best && e.getKey() < bestK)) {
