@@ -158,6 +158,9 @@ imported from that path; a bare name still comes from the bins directory.
   that address, with the function entry. `ME7Imm` only sees the low half.
 - `ME7Xref.java 0x807856` lists references to that address.
 
+`me7ghidra labels {headless,live}` applies `data/<part>/labels.tsv` to every
+program already in that project. It writes. Leave the other project closed.
+
 `me7ghidra sync` exports the headless programs as GZFs to `headless/gzf/` for
 File > Import in the GUI. It never opens the live project.
 
@@ -166,8 +169,9 @@ Environment:
 - `GHIDRA_INSTALL_DIR` if Ghidra is not under `/usr/local`, `/opt`, or `$HOME`.
 - `ME7_BINS` (or `ME7SUM_BINS`) if the images are not in `../ME7Sum/bins`.
 - `ME7_PROJECT` if the Ghidra project is not `../ghidra-projects/ME7`.
-  Opening that project with Ghidra 12.2 upgrades its databases in place,
-  and Ghidra 12.1 cannot open them afterward.
+  `live/` and `headless/` are Ghidra 12.2 projects. The `*-12.1.2`
+  directories are the pre-upgrade copies. Opening those copies with 12.2
+  upgrades them, and Ghidra 12.1 cannot open an upgraded database.
 
 `me7probe image.bin` prints the same layout and needle hits.
 
@@ -178,11 +182,12 @@ See [example-corpus/README.md](example-corpus/README.md).
 
 ```bash
 tools/me7tools/.venv/bin/me7ghidra init
+tools/me7tools/.venv/bin/me7ghidra labels headless
 tools/me7tools/.venv/bin/me7ghidra run 06A906032NL ME7Decomp.java 0x8A3636
 tools/me7tools/.venv/bin/me7ghidra sync
 ```
 
-`run` executes one script with `-readOnly` and `-noanalysis`. `sync` exports
+`labels` writes `data/` labels into `headless/` or `live/`. `run` executes one script with `-readOnly` and `-noanalysis`. `sync` exports
 headless programs as GZFs under `headless/gzf/` for File > Import in the GUI.
 It does not open the live project.
 

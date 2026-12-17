@@ -13,6 +13,7 @@ from me7tools.headless import (
     find_ghidra,
     headless_argv,
     import_args,
+    labels_args,
     post_scripts,
     program_name,
     project_dir,
@@ -44,6 +45,18 @@ def test_post_scripts_and_import_args(tmp_path):
     assert args[-3:] == ["-postScript", "ME7ImportLabelsScript.java", str(ecu / "labels.tsv")]
     assert program_name("06A906032NL") == "06A906032NL.bin"
     assert program_name("already.bin") == "already.bin"
+
+
+def test_labels_args_writes_every_program(tmp_path):
+    scripts = tmp_path / "ghidra_scripts"
+    data = tmp_path / "data"
+    args = labels_args(scripts, data)
+    assert args == [
+        "-process", "-noanalysis",
+        "-scriptPath", str(scripts),
+        "-postScript", "ME7ImportLabelsScript.java", str(data),
+    ]
+    assert "-readOnly" not in args
 
 
 def test_resolve_image_file_and_name(tmp_path):

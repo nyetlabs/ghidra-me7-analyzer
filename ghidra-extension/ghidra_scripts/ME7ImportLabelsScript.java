@@ -5,7 +5,10 @@
 //it out of a function that already contains the address. Then adds data references
 //from MOV Rn,#imm map pointers (page from a following MOV Rm,#page, else from DPP)
 //to imported labels in flash.
-//Headless: pass the TSV path as the script argument.
+//Headless: pass a TSV path, or a data directory. A directory resolves
+//data/<program>/labels.tsv, then data/<part>/labels.tsv after stripping a
+//trailing -digits suffix. A name already at an address is reused. A reference
+//that already points at the target is not added again.
 //@category ME7
 //@menupath Tools.ME7.Import Labels
 
@@ -33,6 +36,8 @@ import ghidra.program.model.listing.Listing;
 import ghidra.program.model.mem.MemoryBlock;
 import ghidra.program.model.scalar.Scalar;
 import ghidra.program.model.symbol.RefType;
+import ghidra.program.model.symbol.Reference;
+import ghidra.program.model.symbol.ReferenceManager;
 import ghidra.program.model.symbol.SourceType;
 import ghidra.program.model.symbol.Symbol;
 import ghidra.program.model.symbol.SymbolTable;
@@ -44,7 +49,11 @@ public class ME7ImportLabelsScript extends GhidraScript {
 	@Override
 	protected void run() throws Exception {
 		String[] args = getScriptArgs();
-		File file = args.length > 0 ? new File(args[0]) : askFile("Labels TSV", "Import");
+		File arg = args.length > 0 ? new File(args[0]) : askFile("Labels TSV", "Import");
+		File file = labelsFile(arg);
+		if (file == null) {
+			return;
+		}
 		List<String> lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
 		List<String> cols = Arrays.asList(lines.get(0).split("\t"));
 		int ai = cols.indexOf("addr"), ni = cols.indexOf("name");
@@ -66,7 +75,10 @@ public class ME7ImportLabelsScript extends GhidraScript {
 				continue;
 			}
 			Symbol prev = st.getPrimarySymbol(a);
-			Symbol s = st.createLabel(a, f[ni], SourceType.IMPORTED);
+			Symbol s = st.getGlobalSymbol(f[ni], a);
+			if (s == null) {
+				s = st.createLabel(a, f[ni], SourceType.IMPORTED);
+			}
 			if (prev == null || prev.getSource() == SourceType.DEFAULT) {
 				s.setPrimary();
 			}
@@ -99,6 +111,39 @@ public class ME7ImportLabelsScript extends GhidraScript {
 		println("ME7ImportLabels: " + addPointerRefs() + " map pointer references");
 	}
 
+	/** TSV file, or the program's labels.tsv under a data directory. Null skips the program. */
+	private File labelsFile(File arg) {
+		if (!arg.isDirectory()) {
+			return arg;
+		}
+		String name = currentProgram.getName();
+		if (name.toLowerCase().endsWith(".bin")) {
+			name = name.substring(0, name.length() - 4);
+		}
+		File exact = new File(new File(arg, name), "labels.tsv");
+		if (exact.isFile()) {
+			return exact;
+		}
+		String part = name.replaceFirst("-\\d+$", "");
+		File shared = new File(new File(arg, part), "labels.tsv");
+		if (!part.equals(name) && shared.isFile()) {
+			return shared;
+		}
+		println("ME7ImportLabels: skip " + currentProgram.getName() + " (no labels.tsv)");
+		return null;
+	}
+
+	/** True when a reference from the instruction already points at the target. */
+	private boolean refersTo(Address from, Address to) {
+		ReferenceManager refs = currentProgram.getReferenceManager();
+		for (Reference ref : refs.getReferencesFrom(from)) {
+			if (to.equals(ref.getToAddress())) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** Create a function at each needle entry, highest address first so a later entry is already split off. */
 	private int ensureFunctions(List<Address> entries) throws Exception {
 		entries.sort((a, b) -> Long.compare(b.getOffset(), a.getOffset()));
@@ -122,7 +167,9 @@ public class ME7ImportLabelsScript extends GhidraScript {
 				made++;
 				if (needle != null && needle.equals(fn.getName())) {
 					fn.setName(null, SourceType.DEFAULT);
-					st.createLabel(a, needle, SourceType.IMPORTED);
+					if (st.getGlobalSymbol(needle, a) == null) {
+						st.createLabel(a, needle, SourceType.IMPORTED);
+					}
 				}
 			}
 			catch (Exception e) {
@@ -219,7 +266,8 @@ public class ME7ImportLabelsScript extends GhidraScript {
 			}
 			Address t = toAddr(target);
 			Symbol s = st.getPrimarySymbol(t);
-			if (flash.contains(t) && s != null && s.getSource() == SourceType.IMPORTED) {
+			if (flash.contains(t) && s != null && s.getSource() == SourceType.IMPORTED &&
+				!refersTo(insn.getAddress(), t)) {
 				currentProgram.getReferenceManager()
 						.addMemoryReference(insn.getAddress(), t, RefType.DATA, SourceType.ANALYSIS, 1);
 				refs++;

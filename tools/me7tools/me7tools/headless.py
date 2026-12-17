@@ -156,6 +156,15 @@ def post_scripts(ecu: Path) -> list[str]:
     return post
 
 
+def labels_args(scripts: Path, data: Path) -> list[str]:
+    """Write labels onto every program. No -readOnly: run would discard them."""
+    return [
+        "-process", "-noanalysis",
+        "-scriptPath", str(scripts),
+        "-postScript", "ME7ImportLabelsScript.java", str(data),
+    ]
+
+
 def import_args(bin_path: Path, scripts: Path, post: list[str]) -> list[str]:
     return [
         "-import", str(bin_path), "-overwrite",
@@ -250,6 +259,29 @@ def cmd_run(root: Path, program: str, script: str, script_args: list[str]) -> in
     return code
 
 
+def cmd_labels(root: Path, which: str) -> int:
+    if which not in ("headless", "live"):
+        die(f"labels project must be headless or live, not {which}")
+    install = find_ghidra()
+    project = project_dir(root)
+    scripts = root / "ghidra-extension" / "ghidra_scripts"
+    data = project / "data"
+    if not data.is_dir():
+        die(f"no label directory: {data}")
+    proj = project / which
+    if not (proj / "ME7.rep").is_dir():
+        die(f"not a Ghidra project: {proj}")
+    log = proj / "labels.log"
+    print(f"labeling {which} (log: {log})")
+    code, lines = _run(headless_argv(install, [str(proj), "ME7", *labels_args(scripts, data)]))
+    log.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8", newline="\n")
+    for line in lines:
+        kept = filter_init_line(line)
+        if kept is not None:
+            print(kept)
+    return code
+
+
 def cmd_sync(root: Path) -> int:
     install = find_ghidra()
     project = project_dir(root)
@@ -283,6 +315,9 @@ def main(argv: list[str] | None = None) -> None:
     run.add_argument("script", help="Ghidra script file name, for example ME7Decomp.java")
     run.add_argument("script_args", nargs=argparse.REMAINDER, help="arguments passed to the script")
 
+    labels = sub.add_parser("labels", help="apply data/*/labels.tsv to every program in headless or live")
+    labels.add_argument("project", choices=("headless", "live"))
+
     sub.add_parser("sync", help="export headless programs as GZFs for File > Import in the GUI")
 
     args = parser.parse_args(argv)
@@ -291,6 +326,8 @@ def main(argv: list[str] | None = None) -> None:
         code = cmd_init(root, args.images)
     elif args.cmd == "run":
         code = cmd_run(root, args.program, args.script, args.script_args)
+    elif args.cmd == "labels":
+        code = cmd_labels(root, args.project)
     else:
         code = cmd_sync(root)
     if code:

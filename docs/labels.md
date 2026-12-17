@@ -8,13 +8,24 @@
 - `size`, optional. 1 or 2 types the address as a byte or a word
 - `comment`, optional
 
-The first name at an address becomes the primary symbol. A comment containing
+The first name at an address becomes the primary symbol. A name already at
+that address is kept, and a reference that already points at the same target
+is not added again. A comment containing
 `me7info function` or `me7info caller` comes from `me7info generate --labels`.
 The script treats that row as a needle entry: it disassembles the address and
 creates a function, splitting it out of a function that already contains the
 address. It then adds references from map-pointer immediates (`MOV Rn,#imm`,
 paged by a following `MOV Rm,#page` or by DPP) to the imported labels in
 flash. ME7 passes maps to its lookup routines that way.
+
+A directory argument is the `data/` tree. The script uses
+`data/<program>/labels.tsv`, then `data/<part>/labels.tsv` after stripping a
+trailing `-digits` suffix from the program name. A missing file skips that
+program.
+
+`me7ghidra labels headless` and `me7ghidra labels live` run that import with
+`-noanalysis` and without `-readOnly`, one project at a time. `me7ghidra run`
+is read-only, so it discards the same script.
 
 `ME7NameFunctionsScript.java` (Tools > ME7 > Name Functions, or
 `-postScript ME7NameFunctionsScript.java [modules.tsv] [dry]`) names

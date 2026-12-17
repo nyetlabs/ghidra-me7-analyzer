@@ -35,8 +35,12 @@ are in [me7-memory-map.md](me7-memory-map.md) and the README import section.
 optional `comment`). See [labels.md](labels.md). **Writes.**
 
 ```bash
+me7ghidra labels headless
 me7ghidra run 8D0907551M-0002 ME7ImportLabelsScript.java /path/to/labels.tsv
 ```
+
+`labels` writes every program in `headless/` or `live/`. The `run` form above
+is read-only, so those label writes are discarded.
 
 `ME7NameFunctionsScript.java` renames functions that still have a default
 name. Optional arguments are a module TSV and the word `dry`. **Writes**,
