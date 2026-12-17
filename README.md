@@ -11,9 +11,10 @@ expected layout. The ME7 Pattern Namer analyzer then labels signature hits.
 `me7probe image.bin` prints that same layout and those same hits with no Ghidra.
 
 The measured layout, reference images, and addresses are in
-[docs/me7-memory-map.md](docs/me7-memory-map.md). This tree covers C166/C167
-images, including C167 ME7.1.1 such as `4Z7907551S`. ST10-based ME7.1.1 is
-out of scope.
+[docs/me7-memory-map.md](docs/me7-memory-map.md). This tree covers the C166
+instruction set on C167 and F27x. `4Z7907551S` is F27x (clears P6.3, does
+not clear P4.7), is a needle reference, and is in scope. ST10 is not a
+class name.
 
 ## Requirements and build
 
